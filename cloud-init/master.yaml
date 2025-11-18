@@ -1,0 +1,32 @@
+#cloud-config
+# MooseFS Master Server Cloud-Init Configuration
+
+hostname: ${hostname}
+fqdn: ${fqdn}
+
+users:
+  - name: ${default_user}
+    groups: sudo
+    shell: /bin/bash
+    sudo: ALL=(ALL) NOPASSWD:ALL
+    lock_passwd: false
+    passwd: ${password_hash}
+
+ssh_pwauth: ${ssh_pwauth}
+
+packages:
+%{ for pkg in packages ~}
+  - ${pkg}
+%{ endfor ~}
+
+runcmd:
+  - echo "MooseFS Master Server ${hostname} initialized"
+  - systemctl enable systemd-resolved
+  - systemctl start systemd-resolved
+  # Uncomment below after testing to install MooseFS
+  # - wget -O - https://ppa.moosefs.com/moosefs.key | apt-key add -
+  # - echo "deb http://ppa.moosefs.com/moosefs-3/apt/debian/trixie trixie main" > /etc/apt/sources.list.d/moosefs.list
+  # - apt-get update
+  # - apt-get install -y moosefs-master moosefs-cli moosefs-cgi moosefs-cgiserv
+
+final_message: "MooseFS Master ${hostname} is ready after $UPTIME seconds"
