@@ -52,6 +52,20 @@ runcmd:
   - systemctl enable qemu-guest-agent
   - systemctl start qemu-guest-agent
   
+  # Configure /etc/hosts for MooseFS cluster
+  - |
+    cat >> /etc/hosts << 'HOSTS_EOF'
+    
+    # MooseFS Cluster Hosts
+    10.0.1.100  mfsmaster mfs-master
+    10.0.1.100  mfsmaster01 mfs-master
+    10.0.1.101  mfs-metalogger
+    10.0.1.102  mfs-chunk1
+    10.0.1.103  mfs-chunk2
+    HOSTS_EOF
+  
+  - hostnamectl set-hostname ${hostname}
+
   # Set timezone
   - timedatectl set-timezone UTC
   
@@ -59,10 +73,10 @@ runcmd:
   - apt-get update
   
   # MooseFS repository setup (commented out - uncomment when ready)
-  # - wget -O - https://ppa.moosefs.com/moosefs.key | apt-key add -
-  # - echo "deb http://ppa.moosefs.com/moosefs-3/apt/debian/bookworm bookworm main" > /etc/apt/sources.list.d/moosefs.list
-  # - apt-get update
-  # - apt-get install -y moosefs-metalogger
+  - wget -O - https://ppa.moosefs.com/moosefs.key | apt-key add -
+  - echo "deb http://ppa.moosefs.com/moosefs-3/apt/debian/trixie trixie main" > /etc/apt/sources.list.d/moosefs.list
+  - apt-get update
+  - apt-get install -y moosefs-metalogger
   
   # Create marker file
   - echo "MooseFS Metalogger ${hostname} initialized at $(date)" > /tmp/cloud-init-done
