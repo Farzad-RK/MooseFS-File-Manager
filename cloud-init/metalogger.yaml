@@ -1,32 +1,85 @@
 #cloud-config
+# ============================================================================
 # MooseFS Metalogger Server Cloud-Init Configuration
+# ============================================================================
+# Configures the metalogger which provides metadata backup and recovery
+# for high availability
 
+# ----------------------------------------------------------------------------
+# Hostname Configuration
+# ----------------------------------------------------------------------------
 hostname: ${hostname}
 fqdn: ${fqdn}
 
+# ----------------------------------------------------------------------------
+# User Configuration
+# ----------------------------------------------------------------------------
 users:
   - name: ${default_user}
     groups: sudo
     shell: /bin/bash
     sudo: ALL=(ALL) NOPASSWD:ALL
-    lock_passwd: false
-    passwd: ${password_hash}
 
+# ----------------------------------------------------------------------------
+# Authentication Configuration
+# ----------------------------------------------------------------------------
 ssh_pwauth: ${ssh_pwauth}
 
-packages:
-%{ for pkg in packages ~}
-  - ${pkg}
-%{ endfor ~}
+chpasswd:
+  expire: false
+  users:
+    - name: ${default_user}
+      password: ${default_password}
+      type: text
 
+# ----------------------------------------------------------------------------
+# Package Installation
+# ----------------------------------------------------------------------------
+packages:
+  - vim
+  - curl
+  - wget
+  - htop
+  - net-tools
+  - qemu-guest-agent
+  # MooseFS metalogger package will be installed in runcmd
+
+# ----------------------------------------------------------------------------
+# System Configuration Commands
+# ----------------------------------------------------------------------------
 runcmd:
-  - echo "MooseFS Metalogger ${hostname} initialized"
-  - systemctl enable systemd-resolved
-  - systemctl start systemd-resolved
-  # Uncomment below after testing to install MooseFS
+  # Enable and start QEMU guest agent
+  - systemctl enable qemu-guest-agent
+  - systemctl start qemu-guest-agent
+  
+  # Set timezone
+  - timedatectl set-timezone UTC
+  
+  # Update system
+  - apt-get update
+  
+  # MooseFS repository setup (commented out - uncomment when ready)
   # - wget -O - https://ppa.moosefs.com/moosefs.key | apt-key add -
-  # - echo "deb http://ppa.moosefs.com/moosefs-3/apt/debian/trixie trixie main" > /etc/apt/sources.list.d/moosefs.list
+  # - echo "deb http://ppa.moosefs.com/moosefs-3/apt/debian/bookworm bookworm main" > /etc/apt/sources.list.d/moosefs.list
   # - apt-get update
   # - apt-get install -y moosefs-metalogger
+  
+  # Create marker file
+  - echo "MooseFS Metalogger ${hostname} initialized at $(date)" > /tmp/cloud-init-done
 
-final_message: "MooseFS Metalogger ${hostname} is ready after $UPTIME seconds"
+# ----------------------------------------------------------------------------
+# Completion Message
+# ----------------------------------------------------------------------------
+final_message: |
+  ╔════════════════════════════════════════════════════════════════╗
+  ║         MooseFS Metalogger Server Ready                        ║
+  ╚════════════════════════════════════════════════════════════════╝
+  
+  Hostname: ${hostname}
+  Role: Metadata Logger (Backup)
+  Initialized after $UPTIME seconds
+  
+  Next Steps:
+  1. SSH: ssh ${default_user}@${static_ip}
+  2. Configure metalogger to point to master
+  3. Start MooseFS metalogger service
