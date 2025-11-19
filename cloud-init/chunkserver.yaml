@@ -70,7 +70,7 @@ runcmd:
   
   # Create chunk storage directory (adjust path as needed)
   - mkdir -p /mnt/chunks
-  - chown nobody:nogroup /mnt/chunks
+  - chown mfs:mfs /mnt/chunks
   - chmod 770 /mnt/chunks
   
 
