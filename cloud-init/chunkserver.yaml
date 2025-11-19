@@ -49,7 +49,6 @@ packages:
 # ----------------------------------------------------------------------------
 runcmd:
   # Enable and start QEMU guest agent
-  - systemctl enable qemu-guest-agent
   - systemctl start qemu-guest-agent
 
   # Configure /etc/hosts for MooseFS cluster
@@ -69,20 +68,27 @@ runcmd:
   # Set timezone
   - timedatectl set-timezone UTC
   
-  # Update system
-  - apt-get update
-  
   # Create chunk storage directory (adjust path as needed)
   - mkdir -p /mnt/chunks
   - chown nobody:nogroup /mnt/chunks
   - chmod 770 /mnt/chunks
   
-  # MooseFS repository setup (commented out - uncomment when ready)
-  - wget -O - https://ppa.moosefs.com/moosefs.key | apt-key add -
-  - echo "deb http://ppa.moosefs.com/moosefs-3/apt/debian/trixie trixie main" > /etc/apt/sources.list.d/moosefs.list
+
+  # Add MooseFS GPG key
+  - mkdir -p /etc/apt/keyrings
+  - curl -fsSL https://repository.moosefs.com/moosefs.key | gpg --dearmor -o /etc/apt/keyrings/moosefs.gpg
+  - echo "deb [arch=amd64 signed-by=/etc/apt/keyrings/moosefs.gpg] http://repository.moosefs.com/moosefs-4/apt/debian/trixie trixie main" > /etc/apt/sources.list.d/moosefs.list
   - apt-get update
   - apt-get install -y moosefs-chunkserver
   
+  # Copying chunkserver default config
+  - cp /usr/share/doc/moosefs-chunkserver/examples/mfschunkserver.cfg /etc/mfs/mfschunkserver.cfg
+  - cp /usr/share/doc/moosefs-chunkserver/examples/mfshdd.cfg /etc/mfs/mfshdd.cfg
+  
+  # Start MooseFS chunkserver service
+  - systemctl enable moosefs-chunkserver
+  - systemctl start moosefs-chunkserver
+
   # Create marker file
   - echo "MooseFS Chunkserver ${hostname} initialized at $(date)" > /tmp/cloud-init-done
 
