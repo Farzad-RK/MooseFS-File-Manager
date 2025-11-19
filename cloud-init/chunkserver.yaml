@@ -84,6 +84,7 @@ runcmd:
   # Copying chunkserver default config
   - cp /usr/share/doc/moosefs-chunkserver/examples/mfschunkserver.cfg /etc/mfs/mfschunkserver.cfg
   - cp /usr/share/doc/moosefs-chunkserver/examples/mfshdd.cfg /etc/mfs/mfshdd.cfg
+  - echo "/mnt/chunks" >> /etc/mfs/mfshdd.cfg
   
   # Start MooseFS chunkserver service
   - systemctl enable moosefs-chunkserver
