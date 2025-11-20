@@ -1,0 +1,58 @@
+version: '3.8'
+
+services:
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: mfs-backend
+    ports:
+      - "8000:8000"
+    environment:
+      - MFS_MOUNT_PATH=/mnt/mfs
+    volumes:
+      # Mount MooseFS directory from host
+      - ${MFS_MOUNT_PATH:-/mnt/mfs}:/mnt/mfs:rw
+      # Optional: Mount for accessing MooseFS client tools if installed on host
+      # Uncomment if you have mfscli tools installed on the host
+      # - /usr/bin/mfsfileinfo:/usr/bin/mfsfileinfo:ro
+    networks:
+      - mfs-network
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: mfs-frontend
+    ports:
+      - "3000:3000"
+    environment:
+      - REACT_APP_API_URL=http://localhost:8000/api
+    depends_on:
+      - backend
+    networks:
+      - mfs-network
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://localhost:3000"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+
+networks:
+  mfs-network:
+    driver: bridge
+    name: mfs-file-manager-network
+
+# Optional: Add volumes for persistent data if needed
+volumes:
+  mfs-data:
+    driver: local
