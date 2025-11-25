@@ -5,6 +5,17 @@
 # Configures the metalogger which provides metadata backup and recovery
 # for high availability
 
+
+# ----------------------------------------------------------------------------
+#  Disable unattended-upgrades to prevent dpkg/apt locks
+# ----------------------------------------------------------------------------
+
+apt:
+  preserve_sources_list: true
+  disable_components:
+    - unattended-upgrades
+
+
 # ----------------------------------------------------------------------------
 # Hostname Configuration
 # ----------------------------------------------------------------------------
@@ -42,6 +53,7 @@ packages:
   - htop
   - net-tools
   - qemu-guest-agent
+  - gnupg
   # MooseFS metalogger package will be installed in runcmd
 
 # ----------------------------------------------------------------------------
@@ -51,6 +63,15 @@ runcmd:
   # Enable and start QEMU guest agent
   - systemctl start qemu-guest-agent
   
+  # Ensure no apt locks are active
+  - |
+    echo "Waiting for apt/dpkg locks..."
+    while fuser /var/lib/dpkg/lock-frontend >/dev/null 2>&1 || \
+          fuser /var/lib/dpkg/lock >/dev/null 2>&1; do
+      echo "Apt is locked — waiting..."
+      sleep 5
+    done
+
   # Configure /etc/hosts for MooseFS cluster
   - |
     cat >> /etc/hosts << 'HOSTS_EOF'

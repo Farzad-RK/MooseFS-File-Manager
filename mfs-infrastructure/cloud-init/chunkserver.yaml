@@ -5,6 +5,17 @@
 # Configures chunkservers which store actual file data chunks
 # Multiple chunkservers provide redundancy and scalability
 
+
+# ----------------------------------------------------------------------------
+#  Disable unattended-upgrades to prevent dpkg/apt locks
+# ----------------------------------------------------------------------------
+
+apt:
+  preserve_sources_list: true
+  disable_components:
+    - unattended-upgrades
+
+
 # ----------------------------------------------------------------------------
 # Hostname Configuration
 # ----------------------------------------------------------------------------
@@ -42,6 +53,7 @@ packages:
   - htop
   - net-tools
   - qemu-guest-agent
+  - gnupg
   # MooseFS chunkserver package will be installed in runcmd
 
 # ----------------------------------------------------------------------------
@@ -50,6 +62,15 @@ packages:
 runcmd:
   # Enable and start QEMU guest agent
   - systemctl start qemu-guest-agent
+
+    # Ensure no apt locks are active
+  - |
+    echo "Waiting for apt/dpkg locks..."
+    while fuser /var/lib/dpkg/lock-frontend >/dev/null 2>&1 || \
+          fuser /var/lib/dpkg/lock >/dev/null 2>&1; do
+      echo "Apt is locked — waiting..."
+      sleep 5
+    done
 
   # Configure /etc/hosts for MooseFS cluster
   - |
@@ -67,13 +88,10 @@ runcmd:
   
   # Set timezone
   - timedatectl set-timezone UTC
-  
+
   # Create chunk storage directory (adjust path as needed)
   - mkdir -p /mnt/chunks
-  - chown mfs:mfs /mnt/chunks
-  - chmod 770 /mnt/chunks
   
-
   # Add MooseFS GPG key
   - mkdir -p /etc/apt/keyrings
   - curl -fsSL https://repository.moosefs.com/moosefs.key | gpg --dearmor -o /etc/apt/keyrings/moosefs.gpg
@@ -81,6 +99,11 @@ runcmd:
   - apt-get update
   - apt-get install -y moosefs-chunkserver
   
+
+  # Set ownership and permissions for chunk storage
+  - chown -R mfs:mfs /mnt/chunks
+  - chmod 770 /mnt/chunks
+
   # Copying chunkserver default config
   - cp /usr/share/doc/moosefs-chunkserver/examples/mfschunkserver.cfg /etc/mfs/mfschunkserver.cfg
   - cp /usr/share/doc/moosefs-chunkserver/examples/mfshdd.cfg /etc/mfs/mfshdd.cfg

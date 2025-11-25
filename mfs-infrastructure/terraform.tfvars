@@ -23,7 +23,7 @@
 # domain_suffix = "cluster.local"
 
 # Use local base image file instead of downloading
-base_image_url = "../debian-13-generic-amd64-20251006-2257.qcow2"
+base_image_url = "../../debian-13-generic-amd64-20251006-2257.qcow2"
 
 # Using default network created by virsh
 network_name = "default"
