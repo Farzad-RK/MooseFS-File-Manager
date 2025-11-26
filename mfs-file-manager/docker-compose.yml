@@ -13,9 +13,6 @@ services:
     volumes:
       # Mount MooseFS directory from host
       - ${MFS_MOUNT_PATH:-/mnt/mfs}:/mnt/mfs:rw
-      # Optional: Mount for accessing MooseFS client tools if installed on host
-      # Uncomment if you have mfscli tools installed on the host
-      # - /usr/bin/mfsfileinfo:/usr/bin/mfsfileinfo:ro
     networks:
       - mfs-network
     restart: unless-stopped
@@ -52,7 +49,7 @@ networks:
     driver: bridge
     name: mfs-file-manager-network
 
-# Optional: Add volumes for persistent data if needed
+# Add volumes for persistent data if needed
 volumes:
   mfs-data:
     driver: local
